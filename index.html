@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04122e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304122e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2366eaf3' font-family='Arial' font-weight='700'%3EA%3C/text%3E%3C/svg%3E"><meta name="description" content="Simulador Ayni: billetera con cashback y ahorro por redondeo (demo con dinero ficticio).">
+<title>Simulador Ayni</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Dark único: la identidad de Ayni es azul marino con acento cian. Layout: teléfono interactivo a la izquierda, panel de análisis con pestañas a la derecha. */
+:root{--bg:#04122e;--panel:#0a2250;--panel2:#0d2c63;--line:#1c4a8f;--fg:#f3f7ff;--mute:#a9bbdc;--accent:#66eaf3;--accent-ink:#04122e;--ok:#7be0a4;--warn:#ffcf6b;--bad:#ff9a9a;--font-d:"Space Grotesk",system-ui,sans-serif;--font-b:"Inter",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--font-b);padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1160px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}
+h1{font:700 clamp(32px,6vw,56px)/1.05 var(--font-d);margin:0 0 6px;text-wrap:balance}
+h1 span{color:var(--accent)}
+.lead{color:var(--mute);max-width:64ch;margin:0}
+h2{font:700 22px var(--font-d);margin:0}
+h3{font:700 18px var(--font-d);margin:0}
+button{font:600 14px var(--font-b);border:0;border-radius:12px;padding:11px 14px;cursor:pointer;color:var(--fg);background:var(--panel2);transition:background .15s,transform .1s}
+button:hover{background:#133a80}button:active{transform:scale(.97)}
+button.main{background:var(--accent);color:var(--accent-ink)}button.main:hover{background:#8ff1f7}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#020b1e;border:2px solid var(--line);border-radius:38px;padding:16px;max-width:370px;width:100%;margin:0 auto;position:sticky;top:16px}
+@media(max-width:900px){.phone{position:static}}
+.screen{background:linear-gradient(180deg,#0b2b66,#07173a);border-radius:26px;padding:16px;display:grid;gap:12px;min-height:560px;align-content:start}
+.brand{font:700 20px var(--font-d);color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+.brand small{font:500 12px var(--font-b);color:var(--mute)}
+.bal{background:var(--panel2);border-radius:16px;padding:14px}
+.bal small,.mini small{color:var(--mute);display:block;font-size:13px}
+.bal b{font:700 32px var(--font-d);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{background:var(--panel);border-radius:14px;padding:10px 12px}
+.mini b{font:700 18px var(--font-d);font-variant-numeric:tabular-nums;color:var(--accent)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{min-height:44px;background:var(--panel);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ok)}
+.toast.bad{color:var(--bad)}
+.card{background:#fff;color:#0a2250;border-radius:14px;padding:12px;display:grid;gap:6px}
+.card .row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.bar{height:10px;background:#d5e2ff;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#1e6bff;border-radius:6px;transition:width .4s}
+.card.dark{background:var(--panel);color:var(--fg)}.card.dark .bar{background:#14356f}.card.dark .bar i{background:var(--accent)}
+.card.done .bar i{background:#16a36a}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.chip{display:flex;flex-direction:column;align-items:center;padding:8px 4px;font-size:13px;border:1px solid transparent}
+.chip small{color:var(--accent);font-weight:600}
+.chip.on{border-color:var(--accent);background:#123a80}
+.chips.sm{grid-template-columns:repeat(4,1fr)}.chips.sm .chip{padding:8px 4px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=number],select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:600 16px var(--font-b);width:100%}
+.chk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.chk select{width:auto;padding:6px 8px;font-size:14px}
+.prev{background:var(--panel);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:2px}
+.prev div{display:flex;justify-content:space-between}.prev b{font-variant-numeric:tabular-nums}
+.nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:10px}
+.nav button{background:transparent;color:var(--mute);padding:9px 1px;font-size:11px}
+.nav button.on{background:var(--panel2);color:var(--accent)}
+.hist{display:grid;gap:6px;max-height:380px;overflow:auto}
+.hi{display:flex;justify-content:space-between;gap:8px;background:var(--panel);border-radius:10px;padding:8px 10px;font-size:13px}
+.hi small{color:var(--mute);display:block}.hi b{font-variant-numeric:tabular-nums;text-align:right}
+.hi em{font-style:normal;color:var(--ok);display:block;font-size:12px}
+.gchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.gchips .chip{flex:0 0 auto;padding:6px 12px}
+.blist{display:grid;gap:6px;max-height:210px;overflow:auto}
+.biz{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:8px 10px;border:1px solid transparent;background:var(--panel);gap:8px}
+.biz small{display:block;color:var(--mute);font-size:12px;font-weight:400}.biz b{color:var(--accent);text-align:right}.biz em{display:block;font-style:normal;color:#ffcf6b;font-size:11px}
+.biz.on{border-color:var(--accent);background:#123a80}
+.mut{color:var(--mute);font-size:13px;font-weight:400}
+.card.dark input{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:600 16px var(--font-b);width:100%}
+.tag{display:inline-block;background:#123a80;color:#ffcf6b;border-radius:8px;padding:2px 8px;font-size:11px}
+.empty{color:var(--mute);font-size:14px;padding:12px;text-align:center}
+.side{display:grid;gap:16px;min-width:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:var(--panel);border:1px solid var(--line)}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:18px;min-width:0}
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px}
+.ctl{display:grid;gap:4px}
+.ctl label{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;gap:8px}
+.ctl label b{color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#66eaf3}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--panel2);border-radius:14px;padding:12px}
+.kpi small{color:var(--mute);display:block;font-size:13px}
+.kpi b{font:700 22px var(--font-d);font-variant-numeric:tabular-nums}
+.kpi.good b{color:var(--ok)}.kpi.badk b{color:var(--bad)}
+svg{width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:13px;margin:0}
+.alert{border-radius:12px;padding:10px 12px;font-size:14px;background:#3a2a05;color:var(--warn)}
+.alert.ok{background:#0c3a2a;color:var(--ok)}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.br .t{height:14px;background:#0a2a5f;border-radius:7px;overflow:hidden}
+.br .t i{display:block;height:100%;border-radius:7px}
+.br b{font-variant-numeric:tabular-nums}
+.steps{display:grid;gap:12px;counter-reset:s;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:var(--panel2);border-radius:14px;padding:12px 14px 12px 52px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 15px var(--font-d);display:grid;place-items:center}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:14px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:8px 14px;font-size:14px}
+dt{color:var(--accent);font-weight:600}dd{margin:0;color:var(--mute)}
+@media(max-width:560px){dl{grid-template-columns:minmax(0,1fr)}.br{grid-template-columns:minmax(0,1fr) auto}.br .t{grid-column:1/-1;order:3}}
+.screen.big{font-size:18px}.big .bal b{font-size:36px}.big button,.big .hi,.big .prev,.big .toast,.big .card .row,.big .fld{font-size:17px}.big .chip{font-size:16px}
+details{background:var(--panel2);border-radius:12px;padding:10px 14px}summary{cursor:pointer;font-weight:600}details p{color:var(--mute);margin:8px 0 0;font-size:14px}
+.sec{font:600 12px var(--font-b);color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.sms{background:#fff;color:#0a2250;border-radius:14px;padding:12px 14px;font-size:15px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px var(--font-b);margin-top:8px}
+.stack{display:grid;gap:12px}
+.scrwrap{position:relative;border-radius:26px;overflow:hidden}
+#cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#fx{position:absolute;inset:0;z-index:5;pointer-events:none}
+#fx>*{pointer-events:auto}
+.cel{position:absolute;inset:0;background:rgba(2,11,30,.9);display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px;animation:fin .25s}
+.cel .coin{font:700 46px var(--font-d);color:var(--accent);font-variant-numeric:tabular-nums}
+.cel small{color:var(--mute);font-size:14px}
+.cel button{margin-top:14px;min-width:140px}
+.mt{position:absolute;left:12px;right:12px;top:12px;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;animation:slide .35s;box-shadow:0 6px 20px #0008}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes slide{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #66eaf399}70%{box-shadow:0 0 0 14px #66eaf300}100%{box-shadow:0 0 0 0 #66eaf300}}
+@keyframes grow{from{transform:scale(.9);transform-origin:50% 100%;opacity:.4}to{transform:none;opacity:1}}
+button.pulse{animation:pulse 1.6s infinite}
+.tree svg{max-height:150px;animation:grow .6s ease-out}
+.mis .ms{display:flex;gap:8px;font-size:13px;color:var(--mute)}.mis .ms.ok{color:var(--ok)}.mis .ms span{width:14px;flex:none}
+.prof{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pf{display:grid;gap:2px;text-align:left;padding:12px;border:1px solid var(--line)}
+.pf small{color:var(--mute);font-weight:400;font-size:12px}
+.txt{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:600 16px var(--font-b);width:100%}
+.vf{position:relative;aspect-ratio:1;background:#020b1e;border:2px solid var(--line);border-radius:18px;overflow:hidden;display:grid;place-items:center}
+.vf.det{border-color:var(--ok)}
+.vf svg.qrm{width:58%;height:auto;background:#fff;padding:6px;border-radius:8px;opacity:.92}
+.vf i{position:absolute;width:30px;height:30px;border:4px solid var(--accent)}
+.vf i.a{top:12px;left:12px;border-right:0;border-bottom:0;border-top-left-radius:8px}
+.vf i.b{top:12px;right:12px;border-left:0;border-bottom:0;border-top-right-radius:8px}
+.vf i.c{bottom:12px;left:12px;border-right:0;border-top:0;border-bottom-left-radius:8px}
+.vf i.d{bottom:12px;right:12px;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.vf.det i{border-color:var(--ok)}
+.laser{position:absolute;left:8%;right:8%;height:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:lz 1.1s ease-in-out infinite alternate}
+.vf.det .laser{display:none}
+@keyframes lz{from{top:14%}to{top:86%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{margin:0}
+@media(max-width:900px){.lead{display:none}header{margin-bottom:10px}h1{font-size:30px;margin:0}body{padding-block:16px 40px}}
+
+/* ===== Tema v7: aurora, vidrio y degradados ===== */
+:root{--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--gl:rgba(255,255,255,.1)}
+body{background:radial-gradient(900px 520px at 6% -8%,#1d58e060,transparent 62%),radial-gradient(700px 420px at 98% 2%,#66eaf32e,transparent 62%),radial-gradient(900px 600px at 55% 115%,#6a3df02e,transparent 60%),var(--bg);background-attachment:fixed}
+h1 span{background:linear-gradient(90deg,#66eaf3,#8fb4ff 70%,#b79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{background:var(--glass2);border:1px solid var(--gl);backdrop-filter:blur(6px)}
+button:hover{background:rgba(255,255,255,.15)}
+button.main{background:linear-gradient(135deg,#66eaf3,#5fb8ff);color:#04122e;border:0;box-shadow:0 8px 22px #3fd0f04d}
+button.main:hover{background:linear-gradient(135deg,#8ff1f7,#7cc6ff)}
+button.ghost{background:transparent;border:1px solid var(--gl)}
+.phone{background:linear-gradient(160deg,#0b1d45,#020b1e);border:1px solid #ffffff22;border-radius:44px;padding:12px;box-shadow:0 40px 90px #000a,0 0 0 1px #ffffff0d inset,0 0 80px #2f7dff22}
+.phone::before{content:"";display:block;width:86px;height:22px;border-radius:12px;background:#020714;margin:0 auto 8px;box-shadow:0 0 0 1px #ffffff10}
+.screen{background:radial-gradient(420px 220px at 85% -4%,#3d7bff40,transparent 70%),radial-gradient(380px 260px at -10% 40%,#66eaf31c,transparent 70%),linear-gradient(180deg,#0b2a66,#06142f);border-radius:30px;padding:16px 14px;gap:14px}
+.scrwrap{border-radius:30px}
+.brand{font:700 22px var(--font-d);letter-spacing:-.01em}
+.brand span{background:linear-gradient(90deg,#66eaf3,#9ec2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{background:var(--glass);border:1px solid var(--gl);border-radius:20px;padding:4px 10px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 14px;background:linear-gradient(135deg,#1fd1e4 0%,#2a76f5 52%,#5b3df0 100%);box-shadow:0 18px 40px #2a76f54d,0 1px 0 #ffffff55 inset}
+.hero::before{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;background:radial-gradient(circle,#ffffff55,transparent 68%)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff26 50%,transparent 65%);background-size:250% 100%;animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{0%{background-position:140% 0}60%,100%{background-position:-60% 0}}
+.hero small{color:#e6f6ffcc;font-weight:500;position:relative}
+.hero b{display:block;font:700 40px var(--font-d);letter-spacing:-.02em;color:#fff;position:relative;text-shadow:0 2px 14px #0a2a8a66}
+.hero .hl{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:#e6f6ffb3;letter-spacing:.04em;position:relative}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 2px 10px;font-size:12px;line-height:1.15;text-align:center;border-radius:20px;min-height:76px}
+.qb svg.ic{width:24px;height:24px}
+.mini{background:var(--glass);border:1px solid var(--gl);border-radius:18px;padding:12px 14px}
+.mini b{font-size:20px}
+.toast{background:var(--glass);border:1px solid var(--gl);border-left:3px solid var(--ok);border-radius:14px}
+.toast.bad{border-left-color:var(--bad)}
+.card{background:var(--glass);color:var(--fg);border:1px solid var(--gl);border-radius:20px;padding:14px}
+.card .bar,.card.dark .bar{height:10px;background:#ffffff1f}
+.card .bar i,.card.dark .bar i{background:linear-gradient(90deg,#66eaf3,#7be0a4)}
+.card.done .bar i{background:linear-gradient(90deg,#7be0a4,#b6f5c8)}
+.card.dark{background:var(--glass)}
+.sbtn{display:flex;align-items:center;justify-content:center;gap:8px}.sbtn svg.ic{width:18px;height:18px}
+.prev,.hi,.biz,.pf{background:var(--glass);border:1px solid var(--gl)}
+.chip.on,.biz.on{background:rgba(102,234,243,.14);border-color:var(--accent)}
+.nav{position:sticky;bottom:10px;z-index:4;gap:2px;margin-top:12px;padding:6px;background:rgba(8,22,52,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff1c;border-radius:26px;box-shadow:0 10px 30px #0008}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:0;border-radius:20px;padding:8px 0 7px;font-size:10.5px;color:var(--mute);backdrop-filter:none}
+.nav button svg.ic{width:21px;height:21px}
+.nav button.on{background:rgba(102,234,243,.16);color:var(--accent);box-shadow:0 0 0 1px #66eaf344 inset}
+svg.ic{width:20px;height:20px;display:block}
+.panel{background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid var(--gl);border-radius:24px;backdrop-filter:blur(10px)}
+.tabs button{border-radius:999px;padding:10px 18px}
+.tabs button.on{background:linear-gradient(135deg,#66eaf3,#5fb8ff);border:0;color:#04122e}
+.kpi{background:linear-gradient(160deg,#ffffff12,#ffffff06);border:1px solid var(--gl);border-radius:18px}
+.steps li,details{background:var(--glass);border:1px solid var(--gl)}
+.cel{background:radial-gradient(circle at 50% 35%,#1d58e0cc,#020b1ef2 70%)}
+.cel .coin{font-size:54px;text-shadow:0 0 30px #66eaf388}
+@media(max-width:700px){
+body{padding-top:14px}
+.phone{background:transparent;border:0;box-shadow:none;padding:0;border-radius:0;max-width:460px}
+.phone::before{display:none}
+.screen{border:1px solid #ffffff14;box-shadow:0 20px 60px #0008}
+.nav{bottom:max(10px,env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:701px){.screen{max-height:calc(100vh - 150px);min-height:540px;overflow-y:auto;scrollbar-width:none}.screen::-webkit-scrollbar{display:none}.nav{position:static}}
+@media(prefers-reduced-motion:reduce){.hero::after{animation:none}}
+
+/* ===== v8: panel de ahorro simple ===== */
+.res{border-radius:24px;padding:20px 22px;background:linear-gradient(135deg,#1fd1e4 0%,#2a76f5 55%,#5b3df0 100%);box-shadow:0 18px 40px #2a76f548,0 1px 0 #ffffff55 inset;display:grid;gap:2px;position:relative;overflow:hidden}
+.res small{color:#e6f6ffd9;font-size:15px}
+.res b{font:700 clamp(40px,8vw,58px)/1.05 var(--font-d);letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px #0a2a8a66}
+.res span{color:#e6f6ffe6;font-size:14px}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute);font-size:14px}
+.who button{border-radius:999px;padding:8px 14px}
+.who button.on{background:rgba(102,234,243,.16);border-color:var(--accent);color:var(--accent)}
+.ctls.s{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 26px}
+@media(max-width:560px){.ctls.s{grid-template-columns:minmax(0,1fr)}}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi b{font-size:20px}
+.adv{margin-top:2px}.adv summary{color:var(--mute);font-weight:500;font-size:14px}.adv[open] summary{margin-bottom:12px}.adv .ctls,.adv .presets{margin-bottom:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:8px;background:#ffffff22;outline-offset:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#66eaf3,#5fb8ff);border:3px solid #fff;box-shadow:0 2px 10px #0008}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#66eaf3;border:3px solid #fff}
+.gpick{display:flex;flex-wrap:wrap;gap:6px}
+.gp{padding:8px 12px;border-radius:999px;font-size:13px}.gp small{color:var(--accent);margin-left:6px;font-weight:600}
+.gp.on{background:rgba(102,234,243,.16);border-color:var(--accent);color:var(--accent)}
+.gmsg{background:#3a2a05;color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px}
+
+/* ===== v10: minimalista ===== */
+.wl{margin:0;display:grid;gap:2px;font-size:17px}.wl b{font:700 20px/1.25 var(--font-d)}
+.go{width:100%;padding:15px;font-size:16px;border-radius:16px;margin-top:4px}
+.qa.q3{grid-template-columns:repeat(3,1fr)}
+.sv .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sv small{display:block;color:var(--mute);font-size:12px}.sv .two b{font:700 20px var(--font-d);color:var(--accent);font-variant-numeric:tabular-nums}
+.mo{background:var(--glass);border:1px solid var(--gl);border-radius:18px;padding:0 14px}
+.mo>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:13px 0;min-height:48px}
+.mo>summary::-webkit-details-marker{display:none}
+.mo>summary::after{content:"›";color:var(--mute);font-size:20px;margin-left:10px;transition:transform .2s}
+.mo[open]>summary::after{transform:rotate(90deg)}
+.mo>summary span{flex:1}
+.mo[open]{padding-bottom:12px;display:grid;gap:10px}
+.mo .card{background:transparent;border:0;padding:0}
+.opts2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.opts2 button{padding:10px 4px;font-size:13px}
+.an{display:block;background:transparent;border:0;padding:0;border-radius:0}
+.an>summary{list-style:none;cursor:pointer;font-weight:600;padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--gl);text-align:center;color:var(--accent)}
+.an>summary::-webkit-details-marker{display:none}
+.an[open]>summary{margin-bottom:16px}
+.an>.tabs,.an>.panel{margin-top:0}.an>.tabs{margin-bottom:16px}
+@media(min-width:901px){.an>summary{display:none}.an[open]{display:block}}
+</style>
+</head><body>
+<div class="wrap">
+<header>
+<div><h1>Simulador <span>Ayni</span></h1>
+<p class="lead">Prueba Ayni en tu celular: elige un perfil, paga con QR, envía dinero, gana cashback y haz crecer tu chacra con el ahorro. Es una demo: el dinero es ficticio y cada persona tiene su propia cuenta de prueba. Cumple las 5 misiones.</p></div>
+<button class="ghost" data-act="reset">Reiniciar demo</button>
+</header>
+<div class="grid">
+<div class="phone" aria-label="Pantalla simulada de la app Ayni"><div class="scrwrap"><div class="screen" id="screen"></div><canvas id="cf" aria-hidden="true"></canvas><div id="fx" aria-live="polite"></div></div><nav class="nav" id="nav" aria-label="Navegación de la app"></nav></div>
+<div class="side"><details class="an" id="an"><summary>Ver proyección y análisis</summary>
+<div class="tabs" role="tablist">
+<button class="on" role="tab" data-tab="proj">Proyección de ahorro</button>
+<button role="tab" data-tab="biz">Modelo de negocio</button>
+<button role="tab" data-tab="how">Cómo funciona</button>
+<button role="tab" data-tab="learn">Aprende y protégete</button>
+</div>
+
+<section class="panel" id="t-proj">
+<h2>¿Cuánto podrías ahorrar?</h2>
+<div id="hero-proj" class="res" aria-live="polite"></div>
+<div class="who"><span>¿Cómo eres?</span><button class="ghost" data-prof="est">Estudiante</button><button class="ghost" data-prof="fam">Familia</button><button class="ghost" data-prof="com">Comerciante</button><button class="ghost" data-prof="adu">Adulto mayor</button></div>
+<p class="note" id="prof-d">Elige cómo eres y mira cuánto te sirve Ayni.</p>
+<div class="ctls s">
+<div class="ctl"><label for="amt">Cada compra <b data-l="amt"></b></label><input id="amt" data-k="amt" type="range" min="1" max="200" step="0.5"></div>
+<div class="ctl"><label for="n">Compras al mes <b data-l="n"></b></label><input id="n" data-k="n" type="range" min="1" max="60" step="1"></div>
+<div class="ctl"><label for="extra">Tu aporte extra al mes <b data-l="extra"></b></label><input id="extra" data-k="extra" type="range" min="0" max="300" step="5"></div>
+<div class="ctl"><label for="months">¿En cuánto tiempo? <b data-l="months"></b></label><input id="months" data-k="months" type="range" min="6" max="36" step="1"></div>
+</div>
+<div class="kpis" id="k-proj"></div>
+<div id="eta"></div>
+<svg id="chart" viewBox="0 0 640 240" role="img" aria-label="Ahorro acumulado por mes"></svg>
+<details class="adv"><summary>Ajustes avanzados</summary>
+<div class="presets">Escenario: <button class="ghost" data-pre="cons">Conservador</button><button class="ghost" data-pre="base">Base</button><button class="ghost" data-pre="opt">Optimista</button></div>
+<div class="ctls s">
+<div class="ctl"><label for="income">Ingreso mensual <b data-l="income"></b></label><input id="income" data-k="income" type="range" min="500" max="6000" step="100"></div>
+<div class="ctl"><label for="cb">Cashback promedio <b data-l="cb"></b></label><input id="cb" data-k="cb" type="range" min="0" max="3" step="0.5"></div>
+<div class="ctl"><label for="step">Redondeo al próximo múltiplo de <b data-l="step"></b></label><input id="step" data-k="step" type="range" min="1" max="5" step="1"></div>
+<div class="ctl"><label for="yield">Rendimiento anual del ahorro <b data-l="yield"></b></label><input id="yield" data-k="yield" type="range" min="0" max="8" step="0.5"></div>
+</div>
+<div><button class="ghost" data-act="copy">Copiar resumen</button> <span class="note" id="copied"></span><textarea id="copyta" hidden readonly rows="4" aria-label="Resumen de la proyección"></textarea></div>
+</details>
+<p class="note">Cifras de ejemplo del grupo, no reales. El redondeo se estima en la mitad del múltiplo elegido por compra.</p>
+</section>
+
+<section class="panel" id="t-biz" hidden>
+<h2>¿Es rentable Ayni?</h2>
+<p class="note">Usa tu gasto y cashback de la pestaña anterior. El cashback lo financia el comercio mediante una comisión: si el cashback supera la comisión, cada venta pierde dinero.</p>
+<div class="ctls">
+<div class="ctl"><label for="users">Usuarios activos <b data-l="users"></b></label><input id="users" data-k="users" type="range" min="100" max="50000" step="100"></div>
+<div class="ctl"><label for="comm">Comisión cobrada al comercio <b data-l="comm"></b></label><input id="comm" data-k="comm" type="range" min="0.5" max="4" step="0.1"></div>
+<div class="ctl"><label for="opex">Costo operativo por usuario/mes <b data-l="opex"></b></label><input id="opex" data-k="opex" type="range" min="0" max="10" step="0.5"></div>
+<div class="ctl"><label for="fixed">Costos fijos al mes <b data-l="fixed"></b></label><input id="fixed" data-k="fixed" type="range" min="0" max="60000" step="1000"></div>
+</div>
+<div class="kpis" id="k-biz"></div>
+<div id="biz-alert"></div>
+<div class="bars" id="bars"></div>
+<p class="note">Modelo simplificado con supuestos del grupo: ingresos solo por comisión del comercio; no incluye impuestos, fraude ni captación de usuarios.</p>
+</section>
+
+<section class="panel" id="t-how" hidden>
+<h2>Cómo funciona Ayni</h2>
+<ol class="steps">
+<li><b>Pagas con QR en un comercio afiliado</b><span>El comercio paga una comisión a Ayni por traerle la venta.</span></li>
+<li><b>Recibes cashback</b><span>Una parte de esa comisión vuelve a tu saldo (de 0,5% a 3% según el rubro).</span></li>
+<li><b>El vuelto se ahorra solo</b><span>La compra se redondea al siguiente múltiplo y la diferencia va a la meta que elijas.</span></li>
+<li><b>Tu meta crece</b><span>Con cashback, redondeo y aportes extra el ahorro se acumula y puede generar rendimiento.</span></li>
+</ol>
+<dl>
+<dt>Cashback</dt><dd>Porcentaje del pago que vuelve a tu saldo.</dd>
+<dt>Ahorro por redondeo</dt><dd>Diferencia entre lo que pagaste y el siguiente múltiplo de S/ 1, 2 o 5.</dd>
+<dt>Comisión (MDR)</dt><dd>Lo que el comercio paga a la fintech por cada venta.</dd>
+<dt>Punto de equilibrio</dt><dd>Usuarios necesarios para cubrir los costos fijos.</dd>
+<dt>Límite diario</dt><dd>Tope de gasto para limitar daños si hay fraude.</dd>
+</dl>
+</section>
+<section class="panel" id="t-learn" hidden>
+<h2>Aprende y protégete</h2>
+<div class="stack"><h3>¿Puedes detectar la estafa?</h3><div id="scam" class="stack"></div></div>
+<div class="stack"><h3>Ideas para cuidar tu dinero</h3>
+<details><summary>Regla 50/30/20</summary><p>Destina 50% a necesidades, 30% a gustos y 20% a ahorro. Si 20% es mucho, empieza con 5% y súbelo poco a poco.</p></details>
+<details><summary>Fondo de emergencia</summary><p>Intenta juntar de 3 a 6 meses de tus gastos básicos. Por eso Ayni te deja crear una meta específica para eso.</p></details>
+<details><summary>Nunca compartas claves ni códigos</summary><p>Ni Ayni ni un banco te piden tu clave o el código SMS por llamada, mensaje o enlace. Si te lo piden, es fraude.</p></details>
+<details><summary>El cashback no es una ganancia para gastar más</summary><p>Un cashback de 1% sobre S/ 100 son S/ 1. Gastar de más para ganarlo te hace perder dinero.</p></details>
+<details><summary>El interés compuesto premia empezar temprano</summary><p>Lo que ahorras hoy también genera rendimiento mañana. Mira la pestaña de proyección y sube el plazo para verlo.</p></details>
+<details><summary>Revisa tu historial y usa un límite diario</summary><p>Un límite bajo reduce el daño si alguien accede a tu cuenta. Puedes cambiarlo en Historial → Ajustes.</p></details>
+</div></section>
+</details>
+</div></div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S=v=>"S/ "+v.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const S0=v=>"S/ "+Math.round(v).toLocaleString("es-PE");
+const r2=v=>Math.round(v*100)/100;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IP={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pay:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18v3h3"/>',send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',promos:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',more:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const IC=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k]||""}</svg>`;
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const B=[
+{n:"Sabor Criollo",g:"Comida",k:"Comida fuera",cb:3,d:"Restaurante criollo"},
+{n:"Cevichería La Marea",g:"Comida",k:"Comida fuera",cb:3.5,d:"Cevichería"},
+{n:"Pollería El Brasero",g:"Comida",k:"Comida fuera",cb:2.5,d:"Pollería a la brasa"},
+{n:"Chifa Dragón Dorado",g:"Comida",k:"Comida fuera",cb:2,d:"Chifa"},
+{n:"Café Quipu",g:"Café",k:"Comida fuera",cb:2,d:"Cafetería"},
+{n:"Tostaduría Altiplano",g:"Café",k:"Comida fuera",cb:2.5,d:"Café de especialidad"},
+{n:"Panadería Dulce Luna",g:"Café",k:"Comida fuera",cb:1.5,d:"Panadería y pastelería"},
+{n:"Bodega Don Lucho",g:"Compras",k:"Alimentos",cb:1,d:"Bodega de barrio"},
+{n:"Súper Inti",g:"Compras",k:"Alimentos",cb:1,d:"Supermercado"},
+{n:"Librería Amauta",g:"Compras",k:"Compras",cb:2,d:"Libros y útiles"},
+{n:"TecnoMarket Wayra",g:"Compras",k:"Compras",cb:1.5,d:"Tecnología"},
+{n:"Moda Warmi",g:"Compras",k:"Compras",cb:2.5,d:"Ropa y calzado"},
+{n:"Botica Salud Hoy",g:"Salud",k:"Salud",cb:1.5,d:"Farmacia"},
+{n:"Clínica Vida Sana",g:"Salud",k:"Salud",cb:1,d:"Consultas y análisis"},
+{n:"CineAndes",g:"Ocio",k:"Ocio",cb:2.5,d:"Cine"},
+{n:"Parque Aventura Killa",g:"Ocio",k:"Ocio",cb:3,d:"Parque de diversiones"},
+{n:"Taxi Chaski",g:"Transporte",k:"Transporte",cb:2,d:"Taxi por app"},
+{n:"Bus Rápido Inka",g:"Transporte",k:"Transporte",cb:1,d:"Pasaje de bus"},
+{n:"Luz Andina",g:"Servicios",k:"Servicios",cb:0,d:"Recibo de luz"},
+{n:"Agua Cristal",g:"Servicios",k:"Servicios",cb:0,d:"Recibo de agua"},
+{n:"Conecta Móvil",g:"Servicios",k:"Servicios",cb:0,d:"Recarga de celular"}];
+const G=["Comida","Café","Compras","Salud","Ocio","Transporte","Servicios"];
+const byN=n=>B.findIndex(b=>b.n===n);
+const PR=[
+{id:"p1",b:"Sabor Criollo",t:"+2% extra en consumos desde S/ 40",bonus:2,min:40},
+{id:"p2",b:"Cevichería La Marea",t:"+2.5% extra al pagar con QR de Ayni, desde S/ 30",bonus:2.5,min:30},
+{id:"p3",b:"Café Quipu",t:"+3% extra en tu primer café del día, desde S/ 8",bonus:3,min:8},
+{id:"p4",b:"CineAndes",t:"+5% extra en entradas de martes, desde S/ 30",bonus:5,min:30},
+{id:"p5",b:"Botica Salud Hoy",t:"+3% extra en compras desde S/ 25",bonus:3,min:25},
+{id:"p6",b:"Súper Inti",t:"+1.5% extra en compras desde S/ 80",bonus:1.5,min:80},
+{id:"p7",b:"Taxi Chaski",t:"+2% extra en tu primer viaje de la semana",bonus:2,min:10},
+{id:"p8",b:"Librería Amauta",t:"+4% extra en útiles escolares, desde S/ 40",bonus:4,min:40}];
+const hasPromo=b=>PR.find(x=>x.b===b.n);
+const promoOn=b=>{const p=hasPromo(b);return p&&st.promos[p.id]==="on"?p:null};
+const bonusFor=(a,b)=>{const p=promoOn(b);return p&&a>=p.min?{p,v:r2(a*p.bonus/100)}:null};
+const C=["Mamá","Juan (amigo)","Doña Rosa"];
+const DEF=()=>({bal:120,cash:0,saved:0,goals:[{n:"Mi meta",t:300,s:0}],active:0,hist:[],today:0,limit:150,locked:false,step:1,ru:true,mer:0,scr:"home",cats:{},sent:0,con:0,big:false,hf:"all",pin:"1234",ptries:0,sstage:"ok",codeSent:false,rstep:0,promos:{},grp:"Comida",name:"",intro:false,prof:"",m:{},snd:false});
+let st=null;try{st=JSON.parse(localStorage.getItem("ayni6")||"null")}catch(e){}
+if(!st||!st.goals||!st.cats||!st.promos||st.intro===undefined)st=DEF();
+const save=()=>{try{localStorage.setItem("ayni6",JSON.stringify(st))}catch(e){}};
+let draft={amt:12.4,send:20,confirm:false,msg:'Elige un comercio y toca "Pagar".',ok:true};
+const say=(m,ok=true)=>{draft.msg=m;draft.ok=ok};
+const now=()=>new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"});
+const pct=g=>Math.min(100,g.s/g.t*100);
+const roundUp=a=>st.ru?r2(Math.ceil(r2(a/st.step)-1e-9)*st.step-a):0;
+const SIMI=[7,3,4,8,0,3,1,1,4,8,1,1,1,0,1,1,3,4,4,3,0,0,3,0,7,8,6,7];
+const SIMA=[8.3,25.4,57.6,8.3,35,15.8,35.9,30.9,45.9,22,120.9,40.5,8.3,12.8,12,12.5,18.5,40.8,45.3,90.9,90.8,40.3,25.3,22.9,22.8,18.9,58.6,12.8];
+function simMonth(){
+const nm0=st.name,pf0=st.prof;st=DEF();st.intro=true;st.name=nm0;st.prof=pf0;st.step=2;st.bal=1100;st.hist=[{t:"in",n:"Sueldo del mes",a:1100,d:"Día 1"}];st.scr="more";
+let cf=0;SIMI.forEach((mi,i)=>{const nm=({0:"Bodega Don Lucho",1:(cf++%2?"Taxi Chaski":"Café Quipu"),3:"Súper Inti",4:"Sabor Criollo",6:"Luz Andina",7:"Agua Cristal",8:"Conecta Móvil"})[mi],m=B[byN(nm)],a=SIMA[i],ru=roundUp(a),c=r2(a*m.cb/100),acc=ru?toGoal(st.active,ru):0;
+st.bal=r2(st.bal-a-acc+c);st.cash=r2(st.cash+c);st.saved=r2(st.saved+acc);st.cats[m.k]=r2((st.cats[m.k]||0)+a);
+st.hist.push({t:"pay",n:m.n,a,c,ru:acc,d:"Día "+Math.min(30,Math.round((i+1)*30/28))})});
+st.hist.reverse();st.scr="more";
+say(`Mes simulado: 28 compras, ${S(Object.values(st.cats).reduce((x,y)=>x+y,0))} gastados, ${S(st.cash)} de cashback y ${S(st.saved)} a tu meta.`)}
+function toGoal(i,x){const g=st.goals[i];const ok=r2(Math.min(x,g.t-g.s));g.s=r2(g.s+ok);return ok}
+
+function view(){
+const g=st.goals[st.active];let h="";
+const toast=`<div class="toast ${draft.ok?"":"bad"}" role="status">${draft.msg}</div>`;
+if(!st.intro){h=welcomeView()}
+else if(draft.scan){h=scanView()}
+else if(st.locked&&st.scr!=="sec"){h=lockView(toast)}
+else if(st.scr==="sec"){h=secView(toast)}
+else if(st.scr==="promos"){h=promoView(toast)}
+else if(st.scr==="home"){
+h=`<div class="brand"><span>Ayni</span><small>${st.name?"Hola, "+esc(st.name):(st.locked?"Bloqueada":"Activa")}</small></div>
+<div class="bal hero"><small>Saldo disponible</small><b>${S(st.bal)}</b><div class="hl"><span>Ayni Wallet · demo</span><span>•••• 1234</span></div></div>
+<div class="qa q3"><button class="qb main ${misDone().pay?"":"pulse"}" data-act="scan">${IC("pay")}<span>Pagar con QR</span></button><button class="qb" data-act="go" data-v="send">${IC("send")}<span>Enviar</span></button><button class="qb" data-act="topup">${IC("plus")}<span>Recargar S/ 50</span></button></div>
+${toast}
+<div class="card dark sv"><div class="two"><div><small>Cashback</small><b>${S(st.cash)}</b></div><div><small>Redondeo ahorrado</small><b>${S(st.saved)}</b></div></div>
+<div class="row"><span>Meta: ${esc(g.n)}</span><span>${Math.round(pct(g))}%</span></div><div class="bar"><i style="width:${pct(g)}%"></i></div></div>
+<details class="mo"><summary><span>Misiones</span><b>${Object.values(misDone()).filter(Boolean).length}/5</b></summary>${misCard()}</details>
+<details class="mo"><summary><span>Más opciones</span></summary>${treeCard()}
+<div class="card dark"><div class="row"><b>Límite diario</b><span>${S(st.today)} / ${S(st.limit)}</span></div><div class="bar"><i style="width:${Math.min(100,st.today/st.limit*100)}%"></i></div></div>
+<div class="opts2"><button class="ghost" data-act="go" data-v="promos">Promos</button><button class="ghost" data-act="go" data-v="sec">Seguridad</button><button class="ghost" data-act="lock">Bloquear app</button></div></details>`}
+else if(st.scr==="pay"){
+const m=B[st.mer],pp=hasPromo(m),list=B.map((b,i)=>[b,i]).filter(([b])=>st.grp==="Todos"||b.g===st.grp);
+h=`<div class="brand"><span>Pagar con QR</span><small>Saldo ${S(st.bal)}</small></div>
+<button class="main" data-act="scan">Escanear QR del comercio</button>
+<details class="mo" ${draft.open?"open":""}><summary><span>Elegir comercio sin escanear</span></summary><div class="gchips">${["Todos",...G].map(k=>`<button class="chip ${st.grp===k?"on":""}" data-act="grp" data-v="${k}">${k}</button>`).join("")}</div>
+<div class="blist">${list.map(([b,i])=>`<button class="biz ${i===st.mer?"on":""}" data-act="mer" data-v="${i}"><span>${b.n}<small>${b.d}</small></span><b>${b.cb}%${hasPromo(b)&&st.promos[hasPromo(b).id]!=="used"?"<em>Promo</em>":""}</b></button>`).join("")}</div></details>
+<div class="card dark"><div class="row"><b>${m.n}</b><span class="tag">Aliado Ayni</span></div><span class="mut">${m.d} · cashback ${m.cb}%</span>
+${pp?(st.promos[pp.id]==="on"?`<span class="mut">Promo activa: ${pp.t}</span>`:st.promos[pp.id]==="used"?`<span class="mut">Promo ya usada</span>`:`<span class="mut">Promo: ${pp.t}</span><button data-act="promo" data-v="${pp.id}">Activar promo</button>`):""}</div>
+<label class="fld">Monto a pagar (S/)<input id="amtin" type="number" inputmode="decimal" min="0" step="0.1" value="${draft.amt}"></label>
+<div class="chips sm">${[5,12.4,25,48.9].map(v=>`<button class="chip" data-act="amt" data-v="${v}">${v}</button>`).join("")}</div>
+<label class="chk"><input type="checkbox" data-p="ru" ${st.ru?"checked":""}> Ahorro por redondeo a múltiplos de <select data-p="step" aria-label="Múltiplo de redondeo">${[1,2,5].map(v=>`<option ${v===st.step?"selected":""}>${v}</option>`).join("")}</select></label>
+<div class="prev" id="prev"></div>${toast}
+${draft.confirm?`<div class="btns"><button class="main" data-act="ok">Confirmar con huella</button><button data-act="cancel">Cancelar</button></div>`:`<button class="main" data-act="ask">Pagar</button>`}`}
+else if(st.scr==="send"){
+h=`<div class="brand"><span>Enviar dinero</span><small>Saldo ${S(st.bal)}</small></div>
+<div class="chips">${C.map((c,i)=>`<button class="chip ${i===st.con?"on":""}" data-act="con" data-v="${i}">${c}</button>`).join("")}</div>
+<label class="fld">Monto a enviar (S/)<input id="sendin" type="number" inputmode="decimal" min="0" step="1" value="${draft.send}"></label>
+<div class="chips sm">${[10,20,50,100].map(v=>`<button class="chip" data-act="sam" data-v="${v}">${v}</button>`).join("")}</div>
+<div class="prev"><div><span>Comisión</span><b>S/ 0.00</b></div><div><span>Límite diario disponible</span><b>${S(Math.max(0,st.limit-st.today))}</b></div></div>${toast}
+<button class="main" data-act="send">Enviar</button>`}
+else if(st.scr==="goals"){
+h=`<div class="brand"><span>Mis metas</span><small>Redondeo va a la activa</small></div>${toast}
+${st.goals.map((x,i)=>goalCard(x,false,i)).join("")}`}
+else{
+const ce=Object.entries(st.cats).sort((a,b)=>b[1]-a[1]),mx=ce.length?ce[0][1]:1,tot=r2(ce.reduce((x,y)=>x+y[1],0)),np=st.hist.filter(x=>x.t==="pay").length,hf=st.hf||"all";
+const list=st.hist.filter(x=>hf==="all"||(hf==="pay"&&x.t==="pay")||(hf==="out"&&x.t==="out")||(hf==="in"&&x.t==="in")||(hf==="sec"&&x.t==="sec"));
+const lab={pay:"Compra",out:"Envío",in:"Ingreso",sec:"Seguridad"};
+h=`<div class="brand"><span>Historial</span><small>Tus movimientos</small></div>${toast}
+<div class="two"><div class="mini"><small>Compras</small><b>${np}</b></div><div class="mini"><small>Gastado en compras</small><b>${S(tot)}</b></div><div class="mini"><small>Cashback total</small><b>${S(st.cash)}</b></div><div class="mini"><small>Redondeo a metas</small><b>${S(st.saved)}</b></div></div>
+${tot>0?`<div class="prev"><div><span>Cashback sobre lo gastado</span><b>${(st.cash/tot*100).toFixed(2)}%</b></div></div>`:""}
+<div class="chips sm" style="grid-template-columns:repeat(5,1fr)">${[["all","Todo"],["pay","Compras"],["out","Envíos"],["in","Ingresos"],["sec","Alertas"]].map(([k,l])=>`<button class="chip ${hf===k?"on":""}" data-act="hf" data-v="${k}">${l}</button>`).join("")}</div>
+<div class="hist">${list.length?list.map(x=>`<div class="hi"><span>${x.n}<small>${lab[x.t]||""} · ${x.d}</small></span>${x.a!==undefined?`<b>${x.t==="in"?"+"+S(x.a):"-"+S(x.a)}${x.c?`<em>+${S(x.c)} cashback${x.pr?" (con promo)":""}</em>`:""}${x.ru?`<em>${S(x.ru)} a meta</em>`:""}</b>`:""}</div>`).join(""):'<div class="empty">Aún no hay movimientos. Haz un pago o simula un mes.</div>'}</div>
+<button class="main" data-act="sim">Simular un mes de compras (Familia)</button>
+<div class="sec">En qué gastas</div>
+${ce.length?ce.map(([k,v])=>`<div class="card dark"><div class="row"><span>${k}</span><b>${S(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join(""):'<div class="empty">Aún no hay pagos.</div>'}
+<div class="sec">Ajustes</div>
+<div class="seg" role="group" aria-label="Límite diario">${[50,150,300].map(v=>`<button class="${st.limit===v?"on":""}" data-act="lim" data-v="${v}">Límite S/ ${v}</button>`).join("")}</div>
+<button class="ghost" data-act="big">Texto grande: ${st.big?"activado":"desactivado"}</button>
+<button class="ghost" data-act="snd">Sonido de celebración: ${st.snd?"activado":"desactivado"}</button>
+<button class="ghost" data-act="share">Compartir mi resultado</button>`}
+$("#screen").innerHTML=h;$("#screen").classList.toggle("big",!!st.big);
+$("#nav").hidden=!st.intro;$("#nav").innerHTML=[["home","Inicio"],["pay","Pagar"],["send","Enviar"],["goals","Metas"],["more","Historial"]].map(([k,l])=>`<button class="${st.scr===k?"on":""}" data-act="go" data-v="${k}">${IC(k)}<span>${l}</span></button>`).join("");
+if(st.scr==="pay")prev();
+}
+function goalCard(g,small,i){
+const done=g.s>=g.t,act=i===undefined||i===st.active;
+return `<div class="card ${done?"done":""}"><div class="row"><b>${small?"Meta activa: ":""}${g.n}</b><span>${S0(g.s)} / ${S0(g.t)}</span></div><div class="bar"><i style="width:${pct(g)}%"></i></div>
+${small?"":`<div class="row"><span>${done?"Meta cumplida":Math.round(pct(g))+"% completado"}</span><span>${i===st.active?"Meta activa":""}</span></div>
+<div style="display:flex;gap:6px"><button data-act="act" data-v="${i}" ${i===st.active?"disabled":""}>Usar para redondeo</button><button data-act="dep" data-v="${i}" ${done?"disabled":""}>Aportar S/ 10</button></div>`}</div>`}
+function prev(){
+const el=$("#prev");if(!el)return;const a=r2(+draft.amt||0),m=B[st.mer],bp=bonusFor(a,m),base=r2(a*m.cb/100),c=r2(base+(bp?bp.v:0)),ru=roundUp(a);
+el.innerHTML=`<div><span>Cashback base ${m.cb}%</span><b>+${S(base)}</b></div>${bp?`<div><span>Promo +${bp.p.bonus}%</span><b>+${S(bp.v)}</b></div>`:""}<div><span>Redondeo a tu meta</span><b>${S(ru)}</b></div><div><span>Costo neto</span><b>${S(a+ru-c)}</b></div>`}
+function lockView(toast){
+return `<div class="brand"><span>Ayni</span><small>Bloqueada</small></div>
+<div class="card dark"><b>App bloqueada</b><span class="mut">Ingresa tu PIN de 4 dígitos para entrar.</span>
+<input id="pinun" type="password" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="PIN de 4 dígitos"><button class="main" data-act="unlock">Desbloquear</button></div>${toast}
+<div class="card dark"><b>¿Olvidaste tu PIN o te robaron el celular?</b><span class="mut">No pierdes tu dinero: puedes bloquear tu cuenta y recuperarla desde otro dispositivo.</span><button data-act="go" data-v="sec">Ir al Centro de seguridad</button></div>
+<div class="empty">PIN de la demo: ${st.pin}</div>`}
+function promoView(toast){
+return `<div class="brand"><span>Promos</span><small>Negocios aliados</small></div>${toast}
+<div class="prev"><div><span>Activa una promo y se aplica sola al pagar en ese comercio.</span></div></div>
+${PR.map(p=>{const b=B[byN(p.b)],x=st.promos[p.id];return `<div class="card dark"><div class="row"><b>${p.b}</b><span class="tag">${b.cb}% + ${p.bonus}%</span></div><span class="mut">${p.t}</span><button class="${x?"ghost":"main"}" data-act="promo" data-v="${p.id}" ${x?"disabled":""}>${x==="on"?"Activada: úsala al pagar":x==="used"?"Usada":"Activar promo"}</button></div>`}).join("")}
+<div class="empty">Negocios y promos ficticios para la demo.</div>`}
+function secView(toast){
+const t=st.sstage,tx={ok:"Protegida",stolen:"Alerta",blocked:"Bloqueada",recovered:"Recuperada"}[t];
+let h=`<div class="brand"><span>Seguridad</span><small>${tx}</small></div>${toast}`;
+if(t==="ok")h+=`<div class="card dark"><b>Tu cuenta está protegida</b>
+<div class="row"><span>PIN de 4 dígitos</span><b>Activo</b></div><div class="row"><span>Huella o rostro</span><b>Activo</b></div><div class="row"><span>Límite diario</span><b>${S(st.limit)}</b></div><div class="row"><span>Alerta por cada movimiento</span><b>Activa</b></div><div class="row"><span>Dispositivos vinculados</span><b>1</b></div></div>
+<div class="card dark"><b>Crea tu propio PIN</b><span class="mut">Opcional. Se usa al bloquear la app.</span><input id="pinset" type="password" inputmode="numeric" maxlength="4" placeholder="4 números" aria-label="Nuevo PIN"><button data-act="setpin">Guardar PIN</button></div>
+<button class="main" data-act="theft">Simular: me robaron el celular</button>
+<div class="card dark"><span class="mut">Escenario completo: el ladrón intenta entrar, tú bloqueas la cuenta desde otro dispositivo y la recuperas en un celular nuevo.</span></div>`;
+else if(t==="stolen")h+=`<div class="card dark"><b>Escena: el ladrón tiene tu celular</b><span class="mut">Intenta pagar S/ 150 en TecnoMarket Wayra. La app le pide el PIN.</span><button data-act="thief" ${st.ptries>=3?"disabled":""}>El ladrón prueba un PIN al azar (${st.ptries}/3)</button></div>
+<div class="card dark"><b>Tú, desde otro dispositivo</b><span class="mut">Entra a ayni.pe/emergencia o llama a la línea 24 h (datos ficticios). Verificas tu identidad con un código enviado a tu correo registrado.</span>
+${st.codeSent?`<input id="codein" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código de verificación"><span class="mut">Demo: el código es 482915</span><button class="main" data-act="vcode">Verificar y bloquear mi cuenta</button>`:`<button class="main" data-act="scode">Enviar código a mi correo</button>`}</div>`;
+else if(t==="blocked"){
+const r=st.rstep,steps=["Tu DNI","Validación facial","Código al chip nuevo","Crea tu nuevo PIN"];
+h+=`<div class="card dark"><b>Cuenta bloqueada</b>
+<div class="row"><span>Saldo protegido</span><b>${S(st.bal)}</b></div><div class="row"><span>Sesión del celular robado</span><b>Cerrada</b></div><div class="row"><span>Pagos y envíos</span><b>Rechazados</b></div><div class="row"><span>Reporte del incidente</span><b>N° AY-0417</b></div>
+<button data-act="thief2">Ver intento del ladrón</button></div>
+<div class="card dark"><b>Recupera tu cuenta en un celular nuevo</b><span class="mut">Paso ${r+1} de 4: ${steps[r]}</span>
+${r===0?`<input id="dniin" inputmode="numeric" maxlength="8" placeholder="DNI de 8 dígitos" aria-label="DNI"><span class="mut">Demo: escribe 8 números cualquiera, no uses tu DNI real.</span><button class="main" data-act="r0">Continuar</button>`:""}
+${r===1?`<span class="mut">Te pedimos una selfie para comparar con tu documento.</span><button class="main" data-act="r1">Tomar selfie (simulado)</button>`:""}
+${r===2?`<input id="smsin" inputmode="numeric" maxlength="6" placeholder="Código SMS de 6 dígitos" aria-label="Código SMS"><span class="mut">Demo: el código es 731204</span><button class="main" data-act="r2">Verificar código</button>`:""}
+${r===3?`<input id="pinnew" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN de 4 dígitos" aria-label="Nuevo PIN"><button class="main" data-act="r3">Guardar y recuperar acceso</button>`:""}</div>`}
+else h+=`<div class="card dark"><b>Cuenta recuperada</b>
+<div class="row"><span>Saldo</span><b>${S(st.bal)} intacto</b></div><div class="row"><span>PIN</span><b>Nuevo</b></div><div class="row"><span>Celular robado</span><b>Desvinculado</b></div></div>
+<button class="main" data-act="secdone">Volver al inicio</button>`;
+return h}
+
+function sendMoney(){
+const a=r2(+draft.send||0),n=C[st.con];
+if(st.sstage==="blocked")return say("Cuenta bloqueada por seguridad.",false);
+if(st.locked)return say("La app está bloqueada. Ingresa tu PIN.",false);
+if(!(a>0))return say("Ingresa un monto válido.",false);
+if(st.today+a>st.limit)return say(`Envío rechazado: supera tu límite diario de ${S(st.limit)}.`,false);
+if(a>st.bal)return say("Saldo insuficiente. Recarga o baja el monto.",false);
+st.bal=r2(st.bal-a);st.today=r2(st.today+a);st.sent=r2(st.sent+a);st.hist.unshift({t:"out",n:"Envío a "+n,a,d:now()});
+say(`Enviaste ${S(a)} a ${n} sin comisión.`)}
+function pay(){
+const m=B[st.mer],a=r2(+draft.amt||0),ru=roundUp(a),bp=bonusFor(a,m),c=r2(r2(a*m.cb/100)+(bp?bp.v:0));draft.confirm=false;
+if(st.sstage==="blocked")return say("Cuenta bloqueada por seguridad.",false);
+if(st.locked)return say("La app está bloqueada. Ingresa tu PIN.",false);
+if(!(a>0))return say("Ingresa un monto válido.",false);
+if(st.today+a>st.limit)return say(`Pago rechazado: supera tu límite diario de ${S(st.limit)}.`,false);
+if(a+ru>st.bal)return say("Saldo insuficiente. Recarga o baja el monto.",false);
+const acc=ru?toGoal(st.active,ru):0;
+st.bal=r2(st.bal-a-acc+c);st.cash=r2(st.cash+c);st.saved=r2(st.saved+acc);st.today=r2(st.today+a);st.cats[m.k]=r2((st.cats[m.k]||0)+a);
+if(bp)st.promos[bp.p.id]="used";st.hist.unshift({t:"pay",n:m.n,a,c,ru:acc,pr:bp?bp.v:0,d:now()});st.hist=st.hist.slice(0,80);
+celebrate(c,acc,m.n);say(`Pagaste ${S(a)} en ${m.n}. Cashback ${S(c)}${bp?" (incluye promo)":""}${acc?` y ${S(acc)} a "${st.goals[st.active].n}"`:""}.`)}
+
+
+const MIS=[["pay","Paga con QR en un comercio aliado"],["promo","Activa una promo y úsala al pagar"],["send","Envía dinero a un contacto"],["dep","Aporta a una meta de ahorro"],["sec","Prueba la seguridad: PIN o robo de celular"]];
+const START={est:{bal:80,step:1},fam:{bal:250,step:2},com:{bal:300,step:2},adu:{bal:150,step:1,limit:50,big:true}};
+const LV=[[0,"Semilla"],[0.01,"Brote"],[6,"Plantita"],[20,"Arbolito"],[50,"Árbol joven"],[100,"Chacra frondosa"]];
+let scanId=0,celT=null,AC=null;
+const tot=()=>r2(st.cash+st.goals.reduce((a,g)=>a+g.s,0));
+const lvl=t=>{let n=LV[0][1];LV.forEach(([v,x])=>{if(t>=v)n=x});return n};
+function misDone(){return{pay:st.hist.some(x=>x.t==="pay"),promo:Object.values(st.promos).includes("used"),send:st.sent>0,dep:!!st.m.dep,sec:!!st.m.sec}}
+function misCard(){const d=misDone(),n=Object.values(d).filter(Boolean).length;
+return `<div class="card dark mis"><div class="row"><b>Misiones Ayni</b><span>${n}/5</span></div><div class="bar"><i style="width:${n*20}%"></i></div>${n===5?'<span class="tag">Explorador Ayni desbloqueado</span>':""}${MIS.map(([k,t])=>`<div class="ms ${d[k]?"ok":""}"><span>${d[k]?"✓":"○"}</span>${t}</div>`).join("")}</div>`}
+function treeSVG(t){
+const s=Math.min(1,t/100),h=12+64*s,tw=3+3*s,n=t<=0?0:Math.min(13,1+Math.floor(t/6)),f=Math.min(6,Math.floor(t/15)),gy=128,ty=gy-h;
+let o='<svg viewBox="0 0 200 145" role="img" aria-label="Tu chacra de ahorro"><ellipse cx="100" cy="132" rx="64" ry="9" fill="#0a3a2a"/>';
+if(t<=0){o+='<ellipse cx="100" cy="127" rx="7" ry="4.5" fill="#ffcf6b"/><path d="M100 124 q-3 -11 7 -16" stroke="#7be0a4" stroke-width="3" fill="none" stroke-linecap="round"/>'}
+else{
+const P2=[[0,-6],[-14,2],[14,2],[-8,-15],[8,-15],[0,-24],[-24,10],[24,10],[-18,-8],[18,-8],[-6,10],[6,10],[0,4]],r=6+9*s,k=.55+.55*s,cols=["#7be0a4","#4cc78a","#2fa36f"];
+o+=`<rect x="${100-tw/2}" y="${ty}" width="${tw}" height="${h}" rx="${tw/2}" fill="#8a5a2b"/>`;
+for(let i=0;i<n;i++){const [dx,dy]=P2[i];o+=`<circle cx="${100+dx*k}" cy="${ty+dy*k}" r="${r}" fill="${cols[i%3]}"/>`}
+for(let i=0;i<f;i++){const [dx,dy]=P2[(i*2+1)%13];o+=`<circle cx="${100+dx*k+2}" cy="${ty+dy*k+3}" r="3.4" fill="#ffcf6b" stroke="#c98d0a" stroke-width=".8"/>`}}
+return o+'</svg>'}
+function treeCard(){const t=tot();
+return `<div class="card dark tree"><div class="row"><b>Tu chacra Ayni</b><span>${lvl(t)}</span></div>${treeSVG(t)}<span class="mut">${t<=0?"Haz tu primera compra y tu semilla empieza a crecer.":"Tu cashback y tu ahorro ("+S(t)+") hacen crecer la chacra. Ayni: lo que das, vuelve."}</span></div>`}
+const GP=[["Viaje",800],["Celular nuevo",1200],["Laptop",1800],["Fondo de emergencia",600],["Estudios",1000]];let WG="";
+function pickGoal(v){WG=v;$$(".gp").forEach(b=>b.classList.toggle("on",b.dataset.v===v));const c=$("#gcust");if(c){c.hidden=v!=="c";if(v==="c")($("#gn")||{}).focus&&$("#gn").focus()}const m=$("#gmsg");if(m)m.hidden=true}
+function readGoal(){if(WG==="")return null;if(WG!=="c")return{n:GP[+WG][0],t:GP[+WG][1],s:0};const n=((($("#gn")||{}).value)||"").trim().slice(0,24),t=+((($("#gt")||{}).value)||0);return n&&t>=10&&t<=50000?{n,t:Math.round(t),s:0}:null}
+let WP="est";
+function welcomeView(){
+return `<div class="brand"><span>Ayni</span><small>Demo</small></div>
+<p class="wl"><b>Gana cashback y ahorra sin darte cuenta.</b><span class="mut">Todo es de práctica: el dinero es ficticio.</span></p>
+<label class="fld">Tu nombre (opcional)<input class="txt" id="nmin" maxlength="20" placeholder="Ej. Sofía" autocomplete="off"></label>
+<div class="sec">¿Para qué quieres ahorrar?</div>
+<div class="gpick">${GP.map((g,i)=>`<button class="gp ${WG===String(i)?"on":""}" data-act="wg" data-v="${i}">${g[0]}<small>S/ ${g[1]}</small></button>`).join("")}<button class="gp ${WG==="c"?"on":""}" data-act="wg" data-v="c">Otra meta…</button></div>
+<div class="two" id="gcust" ${WG==="c"?"":"hidden"}><input class="txt" id="gn" maxlength="24" placeholder="Ej. Moto" aria-label="Nombre de tu meta"><input class="txt" id="gt" type="number" inputmode="decimal" min="10" max="50000" placeholder="Monto S/" aria-label="Monto de tu meta"></div>
+<div class="sec">Soy</div>
+<div class="gpick">${[["est","Estudiante"],["fam","Familia"],["com","Comerciante"],["adu","Adulto mayor"]].map(([k,t])=>`<button class="gp pp ${WP===k?"on":""}" data-act="wp" data-v="${k}">${t}</button>`).join("")}</div>
+<div class="gmsg" id="gmsg" role="alert" hidden></div>
+<button class="main go" data-act="start" data-v="go">Empezar</button>`}
+function startApp(v){v=WP||"est";
+const gl=readGoal();if(!gl){const m=$("#gmsg");if(m){m.textContent=WG==="c"?"Escribe el nombre de tu meta y cuánto cuesta (S/ 10 a S/ 50,000).":"Primero elige para qué quieres ahorrar.";m.hidden=false;m.scrollIntoView&&m.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"})}return false}
+const nm=((($("#nmin")||{}).value)||"").trim().slice(0,20),c=START[v];
+st=DEF();st.goals=[gl,...GP.filter(g=>g[0]!==gl.n).slice(0,2).map(g=>({n:g[0],t:g[1],s:0}))];st.active=0;st.intro=true;st.prof=v;st.name=nm;st.bal=c.bal;st.step=c.step;if(c.limit)st.limit=c.limit;if(c.big)st.big=true;
+st.hist=[{t:"in",n:"Saldo de bienvenida",a:c.bal,d:now()}];
+Object.assign(P,PROF[v].p);sync();$("#prof-d").textContent=PROF[v].d;
+draft={amt:12.4,send:20,confirm:false,msg:`Listo${nm?", "+nm:""}. Tienes ${S(c.bal)} de saldo de prueba. Toca "Pagar con QR".`,ok:true};return true}
+function qrMock(seed){let q=seed*9301+49297;const rnd=()=>{q=(q*9301+49297)%233280;return q/233280};const N=21;let c="";
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);let on;
+if(f){const ex=x<7?x:x-14,ey=y<7?y:y-14;on=ex===0||ex===6||ey===0||ey===6||(ex>=2&&ex<=4&&ey>=2&&ey<=4)}else on=rnd()>.52;
+if(on)c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+return `<svg class="qrm" viewBox="0 0 21 21" fill="#04122e" aria-hidden="true">${c}</svg>`}
+function scanView(){const det=draft.scan===2,b=B[draft.si];
+return `<div class="brand"><span>Escanear QR</span><small>Cámara simulada</small></div>
+<div class="vf ${det?"det":""}">${qrMock(draft.si+1)}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="laser"></span></div>
+<div class="toast ${det?"":"bad"}" role="status" style="${det?"":"color:var(--mute)"}">${det?"QR detectado: "+esc(b.n)+" · "+S(draft.sa):"Apunta al QR del comercio…"}</div>
+<button class="ghost" data-act="scanx">Cancelar</button>`}
+function startScan(){
+const cand=B.map((b,i)=>i).filter(i=>B[i].cb>0),i=cand[Math.floor(Math.random()*cand.length)],am=[8.5,12.4,18.9,25,35.5,48.9][Math.floor(Math.random()*6)],id=++scanId;
+draft.scan=1;draft.si=i;draft.sa=am;draft.confirm=false;
+setTimeout(()=>{if(draft.scan===1&&scanId===id){draft.scan=2;vib(25);view()}},1300);
+setTimeout(()=>{if(draft.scan&&scanId===id){draft.scan=0;st.mer=i;st.grp=B[i].g;draft.amt=am;st.scr="pay";draft.confirm=true;say(`QR de ${B[i].n} leído. Confirma el pago con tu huella (simulado).`);save();view()}},2200)}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function beep(){if(!st.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=(f,s,d)=>{const x=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+s;x.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);x.connect(g);g.connect(AC.destination);x.start(t);x.stop(t+d+.05)};o(660,0,.18);o(990,.12,.3)}catch(e){}}
+function countUp(el,to){if(!el)return;if(RM){el.textContent="+"+S(to);return}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);el.textContent="+"+S(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+function confetti(n){if(RM)return;const cv=$("#cf"),w=$(".scrwrap");if(!cv||!w)return;const r=w.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);
+const cols=["#66eaf3","#7be0a4","#ffcf6b","#ffffff","#ff9a9a"],ps=Array.from({length:n},()=>({x:r.width/2,y:r.height*.38,vx:(Math.random()-.5)*9,vy:-Math.random()*9-3,s:4+Math.random()*5,c:cols[Math.floor(Math.random()*5)],r:Math.random()*6,vr:(Math.random()-.5)*.4})),t0=performance.now();
+(function f(t){const k=t-t0;x.clearRect(0,0,r.width,r.height);ps.forEach(p=>{p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(k<2200)requestAnimationFrame(f);else x.clearRect(0,0,r.width,r.height)})(t0)}
+function celebrate(c,acc,name){
+const fx=$("#fx");if(!fx)return;fx.querySelectorAll(".cel").forEach(x=>x.remove());
+const d=document.createElement("div");d.className="cel";
+d.innerHTML=`<small>Pago realizado en ${esc(name)}</small><div class="coin" id="cn">+S/ 0.00</div><small>de cashback para ti</small>${acc?`<small>+${S(acc)} ahorrados en tu meta</small>`:""}<button class="main" data-act="fxclose">Genial</button>`;
+fx.appendChild(d);countUp($("#cn"),c);confetti(c>0?90:40);beep();vib([30,40,30]);
+clearTimeout(celT);celT=setTimeout(()=>d.remove(),3400)}
+function mtoast(t){const fx=$("#fx");if(!fx)return;const d=document.createElement("div");d.className="mt";d.textContent=t;fx.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function checkMis(){if(!st.intro)return;const d=misDone(),old=st.m.done||[],now_=Object.keys(d).filter(k=>d[k]),nw=now_.filter(k=>!old.includes(k));st.m.done=now_;
+if(!nw.length)return;
+if(now_.length===5&&!st.m.badge){st.m.badge=1;mtoast("Insignia desbloqueada: Explorador Ayni");confetti(140);vib([40,50,40,50,80]);beep()}
+else mtoast("Misión cumplida: "+MIS.find(m=>m[0]===nw[0])[1])}
+async function share(){const t0=tot(),t=`Probé el simulador Ayni: ${S(st.cash)} de cashback, ${S(st.saved)} ahorrados por redondeo y mi chacra está en nivel "${lvl(t0)}".`;
+try{if(navigator.share){await navigator.share({title:"Ayni",text:t,url:location.href.split("#")[0]});return}}catch(e){return}
+try{await navigator.clipboard.writeText(t);say("Resultado copiado. Pégalo donde quieras.")}catch(e){say(t)}view()}
+
+document.addEventListener("click",e=>{
+const t=e.target.closest("[data-act]");
+if(t){const a=t.dataset.act,v=t.dataset.v;if(a==="copy"){copy();return}if(a==="wg"){pickGoal(v);return}if(a==="wp"){WP=v;$$(".pp").forEach(b=>b.classList.toggle("on",b.dataset.v===v));return}
+if(a==="go"){st.scr=v;draft.confirm=false;draft.scan=0}
+else if(a==="reset"){$$("#fx>*").forEach(x=>x.remove());st=DEF();draft={amt:12.4,send:20,confirm:false,msg:"Demo reiniciada.",ok:true}}
+else if(a==="topup"){st.bal=r2(st.bal+50);st.hist.unshift({t:"in",n:"Recarga",a:50,d:now()});say("Recargaste S/ 50.00.")}
+else if(a==="lock"){st.m.sec=1;st.locked=true;st.ptries=0;say("App bloqueada. Para entrar necesitas tu PIN.",true)}
+else if(a==="unlock"){const v2=($("#pinun")||{}).value||"";
+if(st.sstage==="blocked"||st.sstage==="stolen")say("Cuenta bloqueada por seguridad. Recupérala en el Centro de seguridad.",false);
+else if(st.ptries>=3)say("Demasiados intentos. Usa el Centro de seguridad para recuperar el acceso.",false);
+else if(v2===st.pin){st.locked=false;st.ptries=0;say("Bienvenido de nuevo.")}
+else{st.ptries++;say(st.ptries>=3?"3 intentos fallidos. Recupera el acceso desde el Centro de seguridad.":`PIN incorrecto (${st.ptries}/3).`,false)}}
+else if(a==="grp"){st.grp=v;draft.open=1}
+else if(a==="scan"){if(st.locked)say("La app está bloqueada. Desbloquéala en Inicio.",false);else if(st.sstage==="blocked"||st.sstage==="stolen")say("Cuenta bloqueada por seguridad.",false);else{startScan();st.scr="pay"}}
+else if(a==="scanx"){draft.scan=0;say("Escaneo cancelado.")}
+else if(a==="start"){if(!startApp(v))return}
+else if(a==="snd"){st.snd=!st.snd;if(st.snd)beep()}
+else if(a==="share"){share()}
+else if(a==="setpin"){const n=(($("#pinset")||{}).value||"").trim();if(/^\d{4}$/.test(n)){st.pin=n;st.m.sec=1;say("PIN guardado. Tu PIN ahora es "+n+".")}else say("El PIN debe tener 4 números.",false)}
+else if(a==="fxclose"){$$("#fx .cel").forEach(x=>x.remove())}
+else if(a==="promo"){st.promos[v]="on";say("Promo activada. Se aplicará sola en tu próxima compra.")}
+else if(a==="theft"){st.m.sec=1;st.sstage="stolen";st.ptries=0;st.codeSent=false;st.hist.unshift({t:"sec",n:"Alerta: intento de acceso desde otro dispositivo",d:now()});say("Alerta: alguien tiene tu celular.",false)}
+else if(a==="thief"){st.ptries++;if(st.ptries>=3){st.locked=true;st.hist.unshift({t:"sec",n:"App bloqueada por 3 PIN incorrectos",d:now()});say("3 PIN incorrectos: la app se bloqueó sola. El ladrón no puede pagar ni enviar.",true)}else say(`PIN incorrecto (${st.ptries}/3). El pago de S/ 150 fue rechazado.`,true)}
+else if(a==="scode"){st.codeSent=true;say("Código enviado a tu correo registrado (demo: 482915).")}
+else if(a==="vcode"){if((($("#codein")||{}).value||"").trim()==="482915"){st.sstage="blocked";st.locked=true;st.rstep=0;st.hist.unshift({t:"sec",n:"Cuenta bloqueada a pedido del titular",d:now()});say("Cuenta bloqueada. Tu saldo está protegido.")}else say("Código incorrecto. Revisa el que ves en pantalla.",false)}
+else if(a==="thief2"){say("Intento del ladrón: pago rechazado. Cuenta bloqueada por seguridad.",false)}
+else if(a==="r0"){if(/^\d{8}$/.test((($("#dniin")||{}).value||"").trim())){st.rstep=1;say("DNI recibido.")}else say("Escribe un DNI de 8 números.",false)}
+else if(a==="r1"){st.rstep=2;say("Rostro validado.")}
+else if(a==="r2"){if((($("#smsin")||{}).value||"").trim()==="731204"){st.rstep=3;say("Chip nuevo verificado.")}else say("Código incorrecto. Es el que ves en pantalla.",false)}
+else if(a==="r3"){const n=(($("#pinnew")||{}).value||"").trim();if(/^\d{4}$/.test(n)){st.pin=n;st.sstage="recovered";st.locked=false;st.ptries=0;st.codeSent=false;st.hist.unshift({t:"sec",n:"Cuenta recuperada en un celular nuevo",d:now()});say("Cuenta recuperada.")}else say("El PIN debe tener 4 números.",false)}
+else if(a==="secdone"){st.sstage="ok";st.scr="home";say("Todo listo. Tu cuenta vuelve a estar protegida.")}
+else if(a==="mer"){st.mer=+v;draft.open=0}
+else if(a==="amt"){draft.amt=+v}
+else if(a==="ask"){if(st.locked)say("La app está bloqueada. Desbloquéala en Inicio.",false);else{draft.confirm=true;say("Confirma el pago con tu huella (simulado).")}}
+else if(a==="cancel"){draft.confirm=false;say("Pago cancelado.")}
+else if(a==="ok"){pay()}
+else if(a==="con"){st.con=+v}
+else if(a==="sam"){draft.send=+v}
+else if(a==="send"){sendMoney()}
+else if(a==="lim"){st.limit=+v;say(`Límite diario: S/ ${v}.`)}
+else if(a==="big"){st.big=!st.big}
+else if(a==="hf"){st.hf=v}
+else if(a==="sim"){simMonth()}
+else if(a==="sc"){SC.ans=+v;if(+v===SCAM[SC.i].c)SC.score++}
+else if(a==="scn"){SC.i++;SC.ans=null}
+else if(a==="scr"){SC={i:0,ans:null,score:0}}
+else if(a==="act"){st.active=+v;say(`El redondeo ahora va a "${st.goals[st.active].n}".`)}
+else if(a==="dep"){const g=st.goals[+v];if(st.bal<10)say("Saldo insuficiente para aportar.",false);else{st.m.dep=1;const ok=toGoal(+v,10);st.bal=r2(st.bal-ok);st.hist.unshift({t:"out",n:"Aporte a "+g.n,a:ok,d:now()});say(g.s>=g.t?`¡Cumpliste la meta "${g.n}"!`:`Aportaste ${S(ok)} a "${g.n}".`)}}
+checkMis();save();view();outs();return}
+const tb=e.target.closest("[data-tab]");
+if(tb){$$("[data-tab]").forEach(b=>b.classList.toggle("on",b===tb));["proj","biz","how","learn"].forEach(k=>$("#t-"+k).hidden=k!==tb.dataset.tab);outs()}
+const pr=e.target.closest("[data-pre]");
+if(pr){Object.assign(P,PRE[pr.dataset.pre]);sync();outs()}
+const pf=e.target.closest("[data-prof]");
+if(pf){const q=PROF[pf.dataset.prof];$$(".who [data-prof]").forEach(b=>b.classList.toggle("on",b===pf));Object.assign(P,q.p);$("#prof-d").textContent=q.d;sync();outs()}
+});
+document.addEventListener("input",e=>{
+const el=e.target;
+if(el.id==="amtin"){draft.amt=el.value;prev();return}
+if(el.id==="sendin"){draft.send=el.value;return}
+if(el.dataset.k){P[el.dataset.k]=+el.value;lab();outs()}
+});
+document.addEventListener("change",e=>{
+const p=e.target.dataset.p;if(!p)return;
+if(p==="ru")st.ru=e.target.checked;else st.step=+e.target.value;
+save();prev();outs()});
+
+const P={income:1500,amt:25,n:20,cb:1.5,step:1,extra:30,yield:4,months:12,users:8000,comm:2.5,opex:2,fixed:15000};
+const PRE={cons:{amt:15,n:12,cb:1,step:1,extra:0,yield:2},base:{amt:25,n:20,cb:1.5,step:1,extra:30,yield:4},opt:{amt:40,n:30,cb:3,step:2,extra:80,yield:6}};
+const PROF={est:{p:{income:800,amt:12,n:25,cb:2,step:1,extra:10,yield:3},d:"Estudiante: gastos pequeños y frecuentes. El redondeo y el cashback en cafés y transporte suman rápido."},
+com:{p:{income:2500,amt:45,n:30,cb:1.5,step:2,extra:100,yield:4},d:"Comerciante: compras más grandes. Puede usar la meta para un fondo de emergencia del negocio."},
+fam:{p:{income:2200,amt:35,n:28,cb:1.5,step:2,extra:60,yield:4},d:"Familia: pagos de súper, farmacia y servicios. Ayuda a ahorrar para la educación o imprevistos."},
+adu:{p:{income:1200,amt:20,n:14,cb:1,step:1,extra:20,yield:3},d:"Adulto mayor: pocos pagos y mucha claridad. Use texto grande (Historial → Ajustes) y un límite diario bajo."}};
+const SCAM=[{t:'SMS: "Ayni: tu cuenta será bloqueada hoy. Ingresa a ayni-seguro.pe y confirma tu clave."',o:["Ignorar y reportar","Entrar y poner mi clave"],c:0,e:"Ayni nunca pide tu clave por enlace. Es phishing: un enlace falso que roba tus datos."},
+{t:'Llamada: "Soy de soporte. Te llegó un código por SMS, dímelo para anular un cargo."',o:["Dar el código","Colgar y no compartirlo"],c:1,e:"Ese código sirve para entrar a tu cuenta. Nadie legítimo te lo pide."},
+{t:'Notificación en la app: "Pagaste S/ 12.40 en Bodega" justo después de tu compra.',o:["Es mi compra: no hago nada","Bloquear la app y reclamar"],c:0,e:"Es la confirmación normal de tu pago. Bloquear solo es necesario si no reconoces el movimiento."},
+{t:'Mensaje: "Ganaste S/ 500 en un sorteo de Ayni. Paga S/ 20 de envío para cobrar."',o:["Pagar S/ 20 para cobrar","Ignorar: es una estafa"],c:1,e:"Si tienes que pagar para recibir un premio, es una estafa."}];
+let SC={i:0,ans:null,score:0};
+function scamView(){const el=$("#scam"),q=SCAM[SC.i];
+if(!q){el.innerHTML=`<div class="alert ok">Terminaste: ${SC.score} de ${SCAM.length} correctas.</div><div><button data-act="scr">Reintentar</button></div>`;return}
+el.innerHTML=`<div class="sms">${q.t}</div><div class="opts">${q.o.map((o,i)=>`<button ${SC.ans!==null?"disabled":""} data-act="sc" data-v="${i}">${o}</button>`).join("")}</div>${SC.ans!==null?`<div class="alert ${SC.ans===q.c?"ok":""}">${SC.ans===q.c?"Correcto. ":"Cuidado. "}${q.e}</div><div><button class="main" data-act="scn">${SC.i<SCAM.length-1?"Siguiente":"Ver resultado"}</button></div>`:""}<p class="note">Caso ${Math.min(SC.i+1,SCAM.length)} de ${SCAM.length}</p>`}
+async function copy(){const p=proj(),t=`Ayni, proyección a ${P.months} meses: compras de ${S(P.amt)} x ${P.n} al mes, cashback ${P.cb}%, redondeo a S/ ${P.step}, aporte extra ${S0(P.extra)} y rendimiento ${P.yield}%. Ahorro mensual ${S(p.m)}; acumulado ${S(p.tot)} (${(p.m/P.income*100).toFixed(1)}% de un ingreso mensual de ${S0(P.income)}). Supuestos del grupo.`;
+const ta=$("#copyta");ta.value=t;try{await navigator.clipboard.writeText(t);ta.hidden=true;$("#copied").textContent="Resumen copiado."}catch(e){ta.hidden=false;ta.select();$("#copied").textContent="Selecciona el texto y cópialo."}}
+const F={income:S0,amt:S,n:v=>v,cb:v=>v+"%",step:v=>"S/ "+v,extra:S0,yield:v=>v+"%",months:v=>v+" meses",users:v=>v.toLocaleString("es-PE"),comm:v=>v.toFixed(1)+"%",opex:S,fixed:S0};
+function lab(){$$("[data-l]").forEach(e=>e.textContent=F[e.dataset.l](P[e.dataset.l]))}
+function sync(){$$("[data-k]").forEach(e=>e.value=P[e.dataset.k]);lab()}
+function proj(){
+const c=P.amt*P.n*P.cb/100,ru=P.n*P.step/2,m=c+ru+P.extra,r=P.yield/1200;let b=0;const arr=[0];
+for(let i=1;i<=P.months;i++){b=b*(1+r)+m;arr.push(b)}
+const g=st.goals[st.active];let eta=null,bb=0;for(let i=1;i<=240;i++){bb=bb*(1+r)+m;if(bb>=g.t){eta=i;break}}
+return{c,ru,m,arr,tot:b,int:b-m*P.months,g,eta}}
+function chart(p){
+const W=640,H=240,L=56,R=16,T=18,B=34,mx0=p.arr[p.arr.length-1],showG=st.intro&&p.g.t<=mx0*1.6,mx=Math.max(mx0,showG?p.g.t:0,1)*1.08;
+const X=i=>L+i/P.months*(W-L-R),Y=v=>H-B-v/mx*(H-T-B);let s="";
+for(let k=0;k<=4;k++){const v=mx/1.08*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1c4a8f" stroke-width="1" opacity=".5"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#a9bbdc">${Math.round(v)}</text>`}
+const stp=P.months>18?6:3;for(let i=0;i<=P.months;i+=stp)s+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#a9bbdc">${i}</text>`;
+const line=p.arr.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+s+=`<path d="${line} L${X(P.months)} ${Y(0)} L${X(0)} ${Y(0)} Z" fill="#66eaf3" opacity=".18"/><path d="${line}" fill="none" stroke="#66eaf3" stroke-width="3" stroke-linejoin="round"/>`;
+if(showG)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(p.g.t)}" y2="${Y(p.g.t)}" stroke="#ffcf6b" stroke-width="2" stroke-dasharray="2 4"/><text x="${W-R}" y="${Y(p.g.t)-6}" text-anchor="end" font-size="12" fill="#ffcf6b">Meta: ${p.g.n} (${Math.round(p.g.t)})</text>`;
+s+=`<circle cx="${X(P.months)}" cy="${Y(mx0)}" r="5" fill="#66eaf3"/><text x="${X(P.months)-8}" y="${Y(mx0)-10}" text-anchor="end" font-size="13" font-weight="700" fill="#f3f7ff">${S0(mx0)}</text>`;
+s+=`<text x="${L}" y="12" font-size="12" fill="#a9bbdc">Tu ahorro mes a mes (S/)</text>`;
+$("#chart").innerHTML=s}
+function outs(){
+if(!$("#t-learn").hidden)scamView();
+if(!$("#t-proj").hidden){
+const p=proj();
+$("#hero-proj").innerHTML=`<small>En ${P.months} meses podrías juntar</small><b>${S0(p.tot)}</b><span>${S(p.m)} al mes: cashback ${S(p.c)} + redondeo ${S(p.ru)} + tu aporte ${S0(P.extra)}</span>`;
+$("#k-proj").innerHTML=`<div class="kpi"><small>Cashback al mes</small><b>${S(p.c)}</b></div><div class="kpi"><small>Redondeo al mes</small><b>${S(p.ru)}</b></div><div class="kpi"><small>Tu aporte</small><b>${S0(P.extra)}</b></div>`;
+$("#eta").innerHTML=!st.intro?`<div class="alert">Elige tu meta en el teléfono y verás aquí en cuánto tiempo la logras.</div>`:p.eta?`<div class="alert ok">Tu meta «${p.g.n}» (${S0(p.g.t)}) la logras en ${p.eta} ${p.eta===1?"mes":"meses"}.</div>`:`<div class="alert">A este ritmo no llegas a «${p.g.n}». Sube tu aporte o elige otra meta.</div>`;
+chart(p)}
+if(!$("#t-biz").hidden){
+const sp=P.amt*P.n,rev=P.users*sp*P.comm/100,cbk=P.users*sp*P.cb/100,vr=P.users*P.opex,net=rev-cbk-vr-P.fixed,cu=sp*(P.comm-P.cb)/100-P.opex,be=cu>0?Math.ceil(P.fixed/cu):null;
+$("#k-biz").innerHTML=`<div class="kpi"><small>Gasto por usuario/mes</small><b>${S(sp)}</b></div><div class="kpi"><small>Margen por usuario</small><b>${S(cu)}</b></div><div class="kpi ${net>=0?"good":"badk"}"><small>Resultado mensual</small><b>${S0(net)}</b></div><div class="kpi"><small>Punto de equilibrio</small><b>${be?be.toLocaleString("es-PE")+" usuarios":"No se alcanza"}</b></div>`;
+$("#biz-alert").innerHTML=P.cb>=P.comm?`<div class="alert">El cashback (${P.cb}%) es mayor o igual que la comisión (${P.comm.toFixed(1)}%): cada venta pierde dinero. Baja el cashback o sube la comisión.</div>`:net>=0?`<div class="alert ok">Con ${P.users.toLocaleString("es-PE")} usuarios Ayni cubre sus costos y gana ${S0(net)} al mes.</div>`:`<div class="alert">Con ${P.users.toLocaleString("es-PE")} usuarios Ayni pierde ${S0(-net)} al mes${be?`; necesita unos ${be.toLocaleString("es-PE")} para equilibrar`:""}.</div>`;
+const rows=[["Ingresos por comisión",rev,"#66eaf3"],["Cashback devuelto",cbk,"#7be0a4"],["Costo operativo",vr,"#ffcf6b"],["Costos fijos",P.fixed,"#ff9a9a"]],mx=Math.max(...rows.map(r=>r[1]),1);
+$("#bars").innerHTML=rows.map(([n,v,c])=>`<div class="br"><span>${n}</span><div class="t"><i style="width:${v/mx*100}%;background:${c}"></i></div><b>${S0(v)}</b></div>`).join("")}}
+
+sync();view();outs();try{if(matchMedia("(min-width:901px)").matches)$("#an").open=true}catch(e){}
+</script>
+</body></html>
